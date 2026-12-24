@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>BP-LUA Compiler</title>
+  <rect x="8" y="8" width="240" height="240" rx="48" fill="#172c3a" stroke="#345660" stroke-width="8"/>
+  <rect x="20" y="20" width="216" height="216" rx="38" fill="#0f202a"/>
+  <path fill="#6ae2d1" fill-rule="evenodd" d="M45 55H102L121 74V110L108 123L125 140V181L106 200H45Z M69 79V112H93L99 106V85L93 79Z M69 137V176H97L103 170V143L97 137Z"/>
+  <path fill="#e0eaf2" fill-rule="evenodd" d="M142 55H196L214 73V124L196 142H166V200H142Z M166 79V118H187L190 114V83L186 79Z"/>
+  <path fill="#6ae2d1" d="M182 176H214V200H182Z"/>
+</svg>

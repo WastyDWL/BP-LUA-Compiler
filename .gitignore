@@ -1,0 +1,12 @@
+/target/
+/target-portable/
+/build/
+/qa/
+/release/
+*.exe
+*.pdb
+*.log
+*.sav
+*.zip
+*.tmp
+*.user
