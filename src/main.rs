@@ -2511,7 +2511,7 @@ unsafe fn run() -> Result<(), String> {
     let hwnd = CreateWindowExW(
         0,
         name.as_ptr(),
-        wide("BP-LUA Compiler 0.1.1").as_ptr(),
+        wide("BP-LUA Compiler 0.1.2").as_ptr(),
         WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
         CW_USEDEFAULT,
         CW_USEDEFAULT,

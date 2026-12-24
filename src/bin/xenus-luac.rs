@@ -8,9 +8,9 @@ fn main() {
 }
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let args = std::env::args_os().skip(1).collect::<Vec<_>>();
-    let help="BP-LUA Compiler CLI 0.1.1 / Lua 5.4.7\nbp-luac check <file.lua>\nbp-luac compile <file.lua> <out.luac>\nbp-luac check-project <folder>\nbp-luac build <project> <destination-folder> [--bytecode]";
+    let help="BP-LUA Compiler CLI 0.1.2 / Lua 5.4.7\nbp-luac check <file.lua>\nbp-luac compile <file.lua> <out.luac>\nbp-luac check-project <folder>\nbp-luac build <project> <destination-folder> [--bytecode]";
     match args.first().and_then(|x| x.to_str()) {
-        Some("--version" | "-v") => println!("BP-LUA Compiler CLI 0.1.1 (Lua 5.4.7)"),
+        Some("--version" | "-v") => println!("BP-LUA Compiler CLI 0.1.2 (Lua 5.4.7)"),
         Some("check") if args.len() == 2 => {
             let p = PathBuf::from(&args[1]);
             compiler::check(&std::fs::read_to_string(&p)?, &p.display().to_string())?;

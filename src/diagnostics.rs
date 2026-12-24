@@ -469,18 +469,45 @@ fn public_arity(sig: &str) -> Option<(usize, usize)> {
     }
     Some((min, max))
 }
+/// Lua can report EOF on a blank final line while naming the unclosed opener.
+fn syntax_focus_line(source: &str, reported: Option<usize>, message: &str) -> usize {
+    let lines = source.split('\n').collect::<Vec<_>>();
+    let reported = reported.unwrap_or(1).clamp(1, lines.len().max(1));
+    let opening = message
+        .find("(to close ")
+        .and_then(|i| message[i..].find(" at line ").map(|j| i + j + 9))
+        .and_then(|i| {
+            let digits = message[i..]
+                .chars()
+                .take_while(|c| c.is_ascii_digit())
+                .collect::<String>();
+            digits.parse::<usize>().ok()
+        })
+        .filter(|n| *n > 0 && *n <= lines.len());
+    let is_eof = message.contains("near <eof>") || message.contains("near '<eof>'");
+    if is_eof || lines.get(reported - 1).is_none_or(|l| l.trim().is_empty()) {
+        if let Some(n) = opening {
+            return n;
+        }
+        return (1..=reported)
+            .rev()
+            .find(|&n| lines.get(n - 1).is_some_and(|l| !l.trim().is_empty()))
+            .unwrap_or(reported);
+    }
+    reported
+}
 pub fn analyze(source: &str, name: &str, catalog: &Catalog) -> Report {
     let mut r = Report::default();
     let globals = match compiler::inspect(source, name) {
         Ok(x) => x,
         Err(e) => {
-            add(
-                &mut r,
-                Severity::Error,
-                e.line.unwrap_or(1),
-                "E001",
-                e.message,
-            );
+            let focus = syntax_focus_line(source, e.line, &e.message);
+            let message = if e.line.is_some_and(|n| n != focus) {
+                format!("Незавершённая конструкция в строке {focus}. {}", e.message)
+            } else {
+                e.message
+            };
+            add(&mut r, Severity::Error, focus, "E001", message);
             return r;
         }
     };
@@ -655,6 +682,14 @@ mod tests {
             .iter()
             .any(|d| d.line == 2 && d.message.contains("event_name")));
         assert!(x.findings.iter().any(|d| d.message.contains("callback")));
+    }
+    #[test]
+    fn eof_points_to_unclosed_call() {
+        let source="-- BP-LUA Compiler\nlocal bp = require(\"bp\")\n\nevents.on(\"init\", function()\n    log.info(\"Привет\")\nend\n\n";
+        let r = analyze(source, "main.lua", &cat());
+        assert_eq!(r.errors(), 1);
+        assert_eq!(r.findings[0].line, 4, "{:?}", r.findings);
+        assert_eq!(syntax_focus_line("local x =\n\n", Some(3), "near <eof>"), 1);
     }
     #[test]
     fn actual_syntax() {
