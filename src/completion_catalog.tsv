@@ -1,0 +1,452 @@
+# kind|signature|insertion|description
+keyword|and|and |Логическое И.
+keyword|break|break|Прервать цикл.
+keyword|do|do\n    -- Ваш код\nend|Создать отдельный блок.
+keyword|else|else |Альтернативная ветка if.
+keyword|elseif|elseif condition then |Проверить другое условие.
+keyword|end|end|Закрыть функцию, условие или цикл.
+keyword|false|false|Ложное значение.
+keyword|for|for index = 1, 10 do\n    -- Ваш код\nend|Цикл по диапазону или итератору.
+keyword|function|function |Объявить функцию.
+keyword|goto|goto label|Перейти к метке.
+keyword|if|if condition then\n    -- Ваш код\nend|Выполнить блок при условии.
+keyword|in|in |Часть цикла по итератору.
+keyword|local|local |Локальная переменная или функция.
+keyword|nil|nil|Отсутствующее значение.
+keyword|not|not |Логическое НЕ.
+keyword|or|or |Логическое ИЛИ.
+keyword|repeat|repeat\n    -- Ваш код\nuntil condition|Цикл с проверкой условия после тела.
+keyword|return|return |Вернуть результат из функции.
+keyword|then|then |Начать ветку условия.
+keyword|true|true|Истинное значение.
+keyword|until|until |Условие завершения repeat.
+keyword|while|while condition do\n    -- Ваш код\nend|Цикл с проверкой условия перед телом.
+lua|assert(value, message?)|assert(value)|Проверить истинность значения; иначе вызвать ошибку.
+lua|collectgarbage(option?, argument?)|collectgarbage("count")|Настроить сборщик мусора или получить расход памяти в КиБ.
+lua|dofile(filename?)|dofile("script.lua")|Загрузить и выполнить Lua-файл; предпочтительнее require для модулей.
+lua|error(message, level?)|error("Ошибка")|Прервать исполнение с сообщением.
+lua|getmetatable(value)|getmetatable(value)|Получить метатаблицу.
+lua|ipairs(table)|ipairs(items)|Итератор по последовательности целых индексов до первого nil.
+lua|load(chunk, chunkname?, mode?, env?)|load(source)|Скомпилировать код в функцию без исполнения.
+lua|loadfile(filename?, mode?, env?)|loadfile("script.lua")|Скомпилировать Lua-файл без исполнения.
+lua|next(table, index?)|next(items)|Получить следующий ключ и значение.
+lua|pairs(table)|pairs(items)|Итератор по всем ключам и значениям таблицы.
+lua|pcall(func, ...)|pcall(callback)|Вызвать функцию в защищённом режиме; первый результат — успех.
+lua|print(...)|print("Привет")|Вывести значения в стандартный вывод Lua.
+lua|rawequal(v1, v2)|rawequal(a, b)|Сравнить без метаметодов.
+lua|rawget(table, index)|rawget(items, key)|Получить собственное поле без __index.
+lua|rawlen(value)|rawlen(value)|Длина строки или таблицы без __len.
+lua|rawset(table, index, value)|rawset(items, key, value)|Записать собственное поле без __newindex.
+lua|require(modname)|require("bp")|Загрузить модуль с кэшированием результата.
+lua|select(index, ...)|select("#", ...)|Выбрать хвост аргументов или узнать число аргументов в vararg-функции.
+lua|setmetatable(table, metatable)|setmetatable(items, mt)|Установить метатаблицу.
+lua|tonumber(value, base?)|tonumber(value)|Преобразовать в число; при ошибке nil.
+lua|tostring(value)|tostring(value)|Преобразовать в строку.
+lua|type(value)|type(value)|Вернуть имя типа значения.
+lua|warn(...)|warn("Предупреждение")|Передать предупреждение обработчику Lua.
+lua|xpcall(func, msgh, ...)|xpcall(callback, debug.traceback)|Защищённый вызов с обработчиком ошибки.
+lua_value|_G|_G|Глобальная таблица Lua.
+lua_value|_VERSION|_VERSION|Версия Lua в виде строки.
+lua_value|_ENV|_ENV|Текущее лексическое окружение Lua.
+lua|table.concat(list, sep?, i?, j?)|table.concat(items, ", ")|Соединить элементы списка в строку.
+lua|table.insert(list, pos?, value)|table.insert(items, value)|Добавить элемент в конец или по индексу.
+lua|table.move(a1, f, e, t, a2?)|table.move(items, 1, #items, 1)|Перенести диапазон элементов таблицы.
+lua|table.pack(...)|table.pack(a, b, c)|Собрать аргументы в таблицу с полем n.
+lua|table.remove(list, pos?)|table.remove(items)|Удалить и вернуть элемент по индексу или последний.
+lua|table.sort(list, comp?)|table.sort(items)|Отсортировать список на месте.
+lua|table.unpack(list, i?, j?)|table.unpack(items)|Вернуть элементы списка как отдельные значения.
+lua|math.abs(x)|math.abs(x)|Абсолютное значение.
+lua|math.acos(x)|math.acos(x)|Арккосинус в радианах.
+lua|math.asin(x)|math.asin(x)|Арксинус в радианах.
+lua|math.atan(y, x?)|math.atan(y, x)|Арктангенс в радианах с учётом квадранта.
+lua|math.ceil(x)|math.ceil(x)|Округлить до ближайшего целого вверх.
+lua|math.cos(x)|math.cos(x)|Косинус угла в радианах.
+lua|math.deg(x)|math.deg(x)|Преобразовать радианы в градусы.
+lua|math.exp(x)|math.exp(x)|Экспонента.
+lua|math.floor(x)|math.floor(x)|Округлить до ближайшего целого вниз.
+lua|math.fmod(x, y)|math.fmod(x, y)|Остаток деления.
+lua|math.log(x, base?)|math.log(x)|Логарифм с указанным основанием или натуральный.
+lua|math.max(x, ...)|math.max(a, b)|Наибольшее из значений.
+lua|math.min(x, ...)|math.min(a, b)|Наименьшее из значений.
+lua|math.modf(x)|math.modf(x)|Целая и дробная части числа.
+lua|math.rad(x)|math.rad(x)|Преобразовать градусы в радианы.
+lua|math.random(m?, n?)|math.random(1, 10)|Случайное число: без аргументов [0,1), с границами — целое.
+lua|math.randomseed(x?, y?)|math.randomseed(seed)|Задать начальное состояние генератора.
+lua|math.sin(x)|math.sin(x)|Синус угла в радианах.
+lua|math.sqrt(x)|math.sqrt(x)|Квадратный корень.
+lua|math.tan(x)|math.tan(x)|Тангенс угла в радианах.
+lua|math.tointeger(x)|math.tointeger(x)|Преобразовать точно представимое целое или вернуть nil.
+lua|math.type(x)|math.type(x)|Узнать integer или float; для нечисла nil.
+lua|math.ult(m, n)|math.ult(m, n)|Сравнить целые как беззнаковые.
+lua_value|math.huge|math.huge|Положительная бесконечность.
+lua_value|math.maxinteger|math.maxinteger|Максимальное целое Lua.
+lua_value|math.mininteger|math.mininteger|Минимальное целое Lua.
+lua_value|math.pi|math.pi|Число π.
+lua|string.byte(s, i?, j?)|string.byte(text)|Вернуть коды байтов строки.
+lua|string.char(...)|string.char(65)|Создать строку из байтов.
+lua|string.dump(func, strip?)|string.dump(callback)|Вернуть байткод Lua-функции.
+lua|string.find(s, pattern, init?, plain?)|string.find(text, pattern)|Найти начало и конец совпадения.
+lua|string.format(formatstring, ...)|string.format("%s: %d", name, value)|Сформатировать строку по шаблону.
+lua|string.gmatch(s, pattern, init?)|string.gmatch(text, pattern)|Итератор совпадений Lua-шаблона.
+lua|string.gsub(s, pattern, repl, n?)|string.gsub(text, pattern, replacement)|Заменить совпадения и вернуть число замен.
+lua|string.len(s)|string.len(text)|Длина в байтах, не в символах UTF-8.
+lua|string.lower(s)|string.lower(text)|Преобразовать в нижний регистр.
+lua|string.match(s, pattern, init?)|string.match(text, pattern)|Вернуть первое совпадение или nil.
+lua|string.pack(fmt, ...)|string.pack("i4", value)|Упаковать значения в двоичную строку.
+lua|string.packsize(fmt)|string.packsize("i4")|Размер фиксированного формата в байтах.
+lua|string.rep(s, n, sep?)|string.rep(text, 3)|Повторить строку заданное число раз.
+lua|string.reverse(s)|string.reverse(text)|Развернуть байты строки.
+lua|string.sub(s, i, j?)|string.sub(text, 1, 10)|Вырезать подстроку по байтовым индексам.
+lua|string.unpack(fmt, s, pos?)|string.unpack("i4", data)|Распаковать значения и позицию следующего байта.
+lua|string.upper(s)|string.upper(text)|Преобразовать в верхний регистр.
+lua|utf8.char(...)|utf8.char(1040)|Создать UTF-8 строку из кодовых точек.
+lua_value|utf8.charpattern|utf8.charpattern|Шаблон одного UTF-8 символа.
+lua|utf8.codes(s, lax?)|utf8.codes(text)|Итератор позиций и кодовых точек.
+lua|utf8.codepoint(s, i?, j?, lax?)|utf8.codepoint(text)|Получить кодовые точки по байтовым позициям.
+lua|utf8.len(s, i?, j?, lax?)|utf8.len(text)|Подсчитать кодовые точки UTF-8.
+lua|utf8.offset(s, n, i?)|utf8.offset(text, 2)|Найти байтовую позицию кодовой точки.
+lua|coroutine.close(co)|coroutine.close(co)|Закрыть приостановленную или завершённую сопрограмму.
+lua|coroutine.create(func)|coroutine.create(callback)|Создать сопрограмму.
+lua|coroutine.isyieldable(co?)|coroutine.isyieldable()|Проверить возможность приостановки.
+lua|coroutine.resume(co, ...)|coroutine.resume(co)|Продолжить сопрограмму; первый результат — успех.
+lua|coroutine.running()|coroutine.running()|Текущая сопрограмма и флаг главного потока.
+lua|coroutine.status(co)|coroutine.status(co)|Состояние сопрограммы.
+lua|coroutine.wrap(func)|coroutine.wrap(callback)|Создать функцию, продолжающую сопрограмму.
+lua|coroutine.yield(...)|coroutine.yield()|Приостановить выполнение сопрограммы и вернуть значения вызвавшему.
+lua|io.close(file?)|io.close(file)|Закрыть файловый дескриптор.
+lua|io.flush()|io.flush()|Сбросить буфер стандартного вывода.
+lua|io.input(file?)|io.input()|Получить или установить текущий вход.
+lua|io.lines(filename?, ...)|io.lines("data.txt")|Итератор строк файла.
+lua|io.open(filename, mode?)|io.open("data.txt", "r")|Открыть файл с выбранным режимом; nil при ошибке.
+lua|io.output(file?)|io.output()|Получить или установить текущий выход.
+lua|io.read(...)|io.read("*l")|Прочитать данные из текущего входа.
+lua|io.tmpfile()|io.tmpfile()|Создать временный файл.
+lua|io.type(obj)|io.type(file)|Проверить, является ли объект файловым дескриптором.
+lua|io.write(...)|io.write(text)|Записать значения в текущий выход.
+lua_value|io.stdin|io.stdin|Стандартный ввод.
+lua_value|io.stdout|io.stdout|Стандартный вывод.
+lua_value|io.stderr|io.stderr|Стандартный поток ошибок.
+lua|os.clock()|os.clock()|Процессорное время в секундах.
+lua|os.date(format?, time?)|os.date("%Y-%m-%d")|Сформатировать дату и время.
+lua|os.difftime(t2, t1)|os.difftime(t2, t1)|Разность времени в секундах.
+lua|os.time(table?)|os.time()|Текущее время или время из таблицы даты.
+lua|package.searchpath(name, path, sep?, rep?)|package.searchpath(name, package.path)|Найти файл модуля по шаблонам путей.
+lua_value|package.path|package.path|Пути поиска Lua-модулей.
+lua_value|package.cpath|package.cpath|Пути C-модулей; BP-LUA очищает поле.
+lua_value|package.config|package.config|Разделители и маркеры путей.
+lua_value|package.loaded|package.loaded|Кэш загруженных модулей.
+lua_value|package.preload|package.preload|Таблица встроенных загрузчиков.
+lua_value|package.searchers|package.searchers|Список функций поиска модулей.
+lua|debug.debug()|debug.debug()|Интерактивная консоль отладки Lua; может блокировать игровой поток.
+lua|debug.gethook(thread?)|debug.gethook()|Текущий отладочный hook.
+lua|debug.getinfo(thread?, f, what?)|debug.getinfo(1, "nSl")|Информация о функции или кадре стека.
+lua|debug.getlocal(thread?, f, localindex)|debug.getlocal(1, 1)|Имя и значение локальной переменной.
+lua|debug.getmetatable(value)|debug.getmetatable(value)|Получить метатаблицу без обычных ограничений.
+lua|debug.getregistry()|debug.getregistry()|Получить реестр Lua; используйте осторожно.
+lua|debug.getupvalue(f, up)|debug.getupvalue(callback, 1)|Получить захваченную переменную функции.
+lua|debug.getuservalue(u, n?)|debug.getuservalue(obj)|Получить пользовательское значение userdata.
+lua|debug.sethook(thread?, hook, mask, count?)|debug.sethook(callback, "l")|Установить отладочный hook.
+lua|debug.setlocal(thread?, level, localindex, value)|debug.setlocal(1, 1, value)|Изменить локальную переменную кадра.
+lua|debug.setmetatable(value, table)|debug.setmetatable(value, mt)|Установить метатаблицу без обычных ограничений.
+lua|debug.setupvalue(f, up, value)|debug.setupvalue(callback, 1, value)|Изменить захваченную переменную функции.
+lua|debug.setuservalue(u, value, n?)|debug.setuservalue(obj, value)|Установить пользовательское значение userdata.
+lua|debug.traceback(thread?, message?, level?)|debug.traceback()|Сформировать трассировку стека.
+lua|debug.upvalueid(f, n)|debug.upvalueid(callback, 1)|Получить идентификатор захваченной переменной.
+lua|debug.upvaluejoin(f1, n1, f2, n2)|debug.upvaluejoin(func1, 1, func2, 1)|Связать захваченные переменные двух функций.
+lua_stub|debug.setcstacklimit(limit)||Устаревший совместимый вызов; в Lua 5.4.7 не меняет лимит стека.
+lua_stub|package.loadlib(libname, funcname)||Отключён хостом BP-LUA: загрузка нативных C-модулей недоступна.
+lua_stub|os.execute(command?)||В BP-LUA по умолчанию отключён; обычный Lua поддерживает.
+lua_stub|os.exit(code?, close?)||В BP-LUA по умолчанию отключён; обычный Lua поддерживает.
+lua_stub|os.getenv(varname)||В BP-LUA по умолчанию отключён; обычный Lua поддерживает.
+lua_stub|os.remove(filename)||В BP-LUA по умолчанию отключён; обычный Lua поддерживает.
+lua_stub|os.rename(oldname, newname)||В BP-LUA по умолчанию отключён; обычный Lua поддерживает.
+lua_stub|os.setlocale(locale?, category?)||В BP-LUA по умолчанию отключён; обычный Lua поддерживает.
+lua_stub|os.tmpname()||В BP-LUA по умолчанию отключён; обычный Lua поддерживает.
+lua_stub|io.popen(prog, mode?)||В BP-LUA по умолчанию отключён; обычный Lua поддерживает.
+callback|love.load(args)|function love.load(args)\n    -- Инициализация мода\nend|Вызывается при инициализации мода; args — таблица.
+callback|love.update(dt)|function love.update(dt)\n    -- Обновление состояния\nend|Вызывается каждый кадр; dt — секунды между кадрами.
+callback|love.draw()|function love.draw()\n    -- Рисование интерфейса\nend|Рисование поверх игры. Используйте здесь love.graphics.
+callback|love.draw_under()|function love.draw_under()\n    -- Рисование под HUD игры\nend|Расширение BP-LUA: слой под оригинальным HUD, вызывается и в игровых меню.
+callback|love.quit()|function love.quit()\n    -- Освободить ресурсы\nend|Вызывается при завершении мода.
+callback|love.preview()|function love.preview()\n    -- Демо-состояние интерфейса\nend|Только BP-LUA Sandbox: подготовить демонстрационное состояние.
+callback|love.mousepressed(x, y, button, istouch, presses)|function love.mousepressed(x, y, button, istouch, presses)\n    -- Нажатие кнопки мыши\nend|Обработчик нажатия кнопки мыши.
+callback|love.mousereleased(x, y, button, istouch, presses)|function love.mousereleased(x, y, button, istouch, presses)\n    -- Отпускание кнопки мыши\nend|Обработчик отпускания кнопки мыши.
+callback|love.mousemoved(x, y, dx, dy, istouch)|function love.mousemoved(x, y, dx, dy, istouch)\n    -- Перемещение мыши\nend|Координаты и смещение курсора.
+callback|love.wheelmoved(x, y)|function love.wheelmoved(x, y)\n    -- Колесо мыши\nend|Смещение колеса по осям.
+callback|love.keypressed(key, scancode, isrepeat)|function love.keypressed(key, scancode, isrepeat)\n    -- Нажатие клавиши\nend|Имя клавиши, сканкод и флаг повтора.
+callback|love.keyreleased(key, scancode)|function love.keyreleased(key, scancode)\n    -- Отпускание клавиши\nend|Обработчик отпускания клавиши.
+callback|love.textinput(text)|function love.textinput(text)\n    -- Ввод текста\nend|Получить введённый текст UTF-8.
+callback|love.focus(focused)|function love.focus(focused)\n    -- Изменение фокуса\nend|Получить состояние фокуса игрового окна.
+love_value|love.draw_in_menus|love.draw_in_menus|Разрешить love.draw в меню игры; свойство BP-LUA.
+love|love.getVersion()|love.getVersion()|Вернуть совместимую версию LÖVE 11.5.0 и кодовое имя.
+love|love.graphics.setColor(r, g, b, a?)|love.graphics.setColor(1, 1, 1, 1)|Выбрать цвет отрисовки, компоненты 0–1.
+love|love.graphics.getColor()|love.graphics.getColor()|Получить текущие r, g, b, a.
+love|love.graphics.setBackgroundColor(r, g, b, a?)|love.graphics.setBackgroundColor(0, 0, 0, 1)|Сохранить цвет фона; игровой кадр не очищается.
+love|love.graphics.getBackgroundColor()|love.graphics.getBackgroundColor()|Получить сохранённый цвет фона.
+love|love.graphics.rectangle(mode, x, y, w, h, rx?, ry?, segments?)|love.graphics.rectangle("fill", x, y, w, h)|Нарисовать прямоугольник; fill или line, возможны скругления.
+love|love.graphics.line(x1, y1, x2, y2, ...)|love.graphics.line(x1, y1, x2, y2)|Нарисовать линию или ломаную; можно передать таблицу координат.
+love|love.graphics.polygon(mode, vertices, ...)|love.graphics.polygon("fill", vertices)|Нарисовать многоугольник; для заливки используйте выпуклую форму.
+love|love.graphics.circle(mode, x, y, radius, segments?)|love.graphics.circle("fill", x, y, radius)|Нарисовать круг или контур.
+love|love.graphics.ellipse(mode, x, y, rx, ry, segments?)|love.graphics.ellipse("fill", x, y, rx, ry)|Нарисовать эллипс.
+love|love.graphics.arc(mode, arctype?, x, y, radius, angle1, angle2, segments?)|love.graphics.arc("line", "open", x, y, radius, 0, math.pi)|Нарисовать дугу; углы в радианах.
+love|love.graphics.points(x1, y1, ...)|love.graphics.points(x, y)|Нарисовать точки; поддерживаются таблицы координат.
+love|love.graphics.print(text, x?, y?, r?, sx?, sy?, ox?, oy?, kx?, ky?)|love.graphics.print("Текст", 20, 20)|Вывести текст с текущим шрифтом и цветом.
+love|love.graphics.printf(text, x, y, limit, align?, r?, sx?, sy?, ox?, oy?, kx?, ky?)|love.graphics.printf("Текст", x, y, width, "center")|Вывести текст с переносом и выравниванием.
+love|love.graphics.draw(image, quad?, x?, y?, r?, sx?, sy?, ox?, oy?, kx?, ky?)|love.graphics.draw(image, x, y)|Нарисовать Image, при необходимости указать Quad.
+love|love.graphics.newFont(sizeOrPath?, size?)|love.graphics.newFont(16)|Создать шрифт заданного размера или из файла.
+love|love.graphics.setNewFont(sizeOrPath?, size?)|love.graphics.setNewFont(16)|Создать и установить шрифт.
+love|love.graphics.setFont(font)|love.graphics.setFont(font)|Установить текущий объект Font.
+love|love.graphics.getFont()|love.graphics.getFont()|Получить текущий Font.
+love|love.graphics.newImage(pathOrImageData)|love.graphics.newImage("image.png")|Загрузить изображение или создать Image из ImageData.
+love|love.graphics.newQuad(x, y, w, h, sw, sh?)|love.graphics.newQuad(x, y, w, h, sw, sh)|Создать область текстуры; вместо sw, sh можно передать Image.
+love|love.graphics.getGameDirectory()|love.graphics.getGameDirectory()|Расширение BP-LUA: путь к каталогу игры.
+love|love.graphics.push()|love.graphics.push()|Сохранить текущую матрицу трансформации; не сохраняет весь графический state.
+love|love.graphics.pop()|love.graphics.pop()|Восстановить матрицу из стека трансформаций.
+love|love.graphics.origin()|love.graphics.origin()|Сбросить трансформацию.
+love|love.graphics.translate(dx, dy)|love.graphics.translate(dx, dy)|Сместить координаты.
+love|love.graphics.scale(sx, sy?)|love.graphics.scale(sx, sy)|Масштабировать координаты.
+love|love.graphics.rotate(angle)|love.graphics.rotate(angle)|Повернуть в радианах.
+love|love.graphics.shear(kx, ky)|love.graphics.shear(kx, ky)|Применить скос.
+love|love.graphics.transformPoint(x, y)|love.graphics.transformPoint(x, y)|Преобразовать точку текущей матрицей.
+love|love.graphics.inverseTransformPoint(x, y)|love.graphics.inverseTransformPoint(x, y)|Обратное преобразование точки.
+love|love.graphics.setScissor(x?, y?, w?, h?)|love.graphics.setScissor(x, y, w, h)|Установить область отсечения; без аргументов снять отсечение.
+love|love.graphics.intersectScissor(x, y, w, h)|love.graphics.intersectScissor(x, y, w, h)|Пересечь область отсечения с прямоугольником.
+love|love.graphics.getScissor()|love.graphics.getScissor()|Получить активную область отсечения.
+love|love.graphics.setLineWidth(width)|love.graphics.setLineWidth(2)|Задать толщину линий.
+love|love.graphics.getLineWidth()|love.graphics.getLineWidth()|Получить толщину линий.
+love|love.graphics.setLineStyle(style)|love.graphics.setLineStyle("smooth")|Сохранить настройку стиля линий.
+love|love.graphics.getLineStyle()|love.graphics.getLineStyle()|Получить стиль линий.
+love|love.graphics.setLineJoin(join)|love.graphics.setLineJoin("miter")|Сохранить настройку соединения линий.
+love|love.graphics.getLineJoin()|love.graphics.getLineJoin()|Получить настройку соединения.
+love|love.graphics.setPointSize(size)|love.graphics.setPointSize(3)|Задать размер точек.
+love|love.graphics.getPointSize()|love.graphics.getPointSize()|Получить размер точек.
+love|love.graphics.setBlendMode(mode, alphamode?)|love.graphics.setBlendMode("alpha")|Установить режим смешивания; второй параметр в BP-LUA игнорируется.
+love|love.graphics.getBlendMode()|love.graphics.getBlendMode()|Получить режим смешивания и alphamultiply.
+love|love.graphics.getWidth()|love.graphics.getWidth()|Ширина игрового экрана в пикселях.
+love|love.graphics.getHeight()|love.graphics.getHeight()|Высота игрового экрана в пикселях.
+love|love.graphics.getDimensions()|love.graphics.getDimensions()|Ширина и высота игрового экрана.
+love|love.graphics.getPixelWidth()|love.graphics.getPixelWidth()|Ширина игрового экрана в пикселях.
+love|love.graphics.getPixelHeight()|love.graphics.getPixelHeight()|Высота игрового экрана в пикселях.
+love|love.graphics.getPixelDimensions()|love.graphics.getPixelDimensions()|Размер игрового экрана в пикселях.
+love|love.graphics.getDPIScale()|love.graphics.getDPIScale()|Совместимый getter; возвращает 1.
+love|love.graphics.reset()|love.graphics.reset()|Сбросить настройки отрисовки.
+love|love.graphics.isActive()|love.graphics.isActive()|Проверить, активна ли графическая фаза.
+love|love.graphics.getStats()|love.graphics.getStats()|Статистика кадра BP-LUA: drawcalls, vertices; texturememory не измеряется.
+love|love.graphics.getDefaultFilter()|love.graphics.getDefaultFilter()|Получить совместимый фильтр по умолчанию; менять глобальный фильтр нельзя.
+love_stub|love.graphics.stencil(stencilfunction, action?, value?, keepvalues?)||Stencil не поддерживается ядром, вызов пропускается.
+love_stub|love.graphics.setStencilTest(comparemode?, comparevalue?)||Stencil не поддерживается ядром.
+love_stub|love.graphics.setShader(shader?)||Шейдеры не поддерживаются ядром.
+love_stub|love.graphics.setCanvas(canvas?)||Canvas не поддерживается; переданный Canvas вызовет ошибку.
+love_stub|love.graphics.getCanvas()||Canvas не поддерживается; возвращает nil.
+love_stub|love.graphics.clear(...)||Не очищает кадр игры.
+love_stub|love.graphics.present()||Вывод кадра управляется движком игры.
+love_stub|love.graphics.setDefaultFilter(min, mag?, anisotropy?)||Совместимый вызов-заглушка; ничего не меняет.
+love_stub|love.graphics.setColorMask(...)||Совместимый вызов-заглушка; ничего не меняет.
+love_stub|love.graphics.setWireframe(enabled)||Совместимый вызов-заглушка; ничего не меняет.
+love_stub|love.graphics.newCanvas(...)||Не поддерживается, функция выдаёт ошибку.
+love_stub|love.graphics.newShader(...)||Не поддерживается, функция выдаёт ошибку.
+love_stub|love.graphics.newMesh(...)||Не поддерживается, функция выдаёт ошибку.
+love_stub|love.graphics.newSpriteBatch(...)||Не поддерживается, функция выдаёт ошибку.
+love_stub|love.graphics.newParticleSystem(...)||Не поддерживается, функция выдаёт ошибку.
+love_stub|love.graphics.newText(...)||Не поддерживается, функция выдаёт ошибку.
+love_stub|love.graphics.newVideo(...)||Не поддерживается, функция выдаёт ошибку.
+love_stub|love.graphics.captureScreenshot(...)||Не поддерживается; используйте ui.screenshot.
+love|love.image.newImageData(widthOrPath, height?)|love.image.newImageData(64, 64)|Создать буфер пикселей или загрузить изображение.
+love|love.mouse.getPosition()|love.mouse.getPosition()|Текущие x, y курсора в координатах игры.
+love|love.mouse.getX()|love.mouse.getX()|Координата X курсора.
+love|love.mouse.getY()|love.mouse.getY()|Координата Y курсора.
+love|love.mouse.isDown(button, ...)|love.mouse.isDown(1)|Нажата ли хотя бы одна из перечисленных кнопок.
+love|love.mouse.setPosition(x, y)|love.mouse.setPosition(x, y)|Переместить курсор в координатах игры.
+love|love.mouse.setVisible(visible)|love.mouse.setVisible(true)|Показать или скрыть курсор.
+love|love.mouse.isVisible()|love.mouse.isVisible()|Видимость курсора.
+love|love.mouse.setGrabbed(grabbed)|love.mouse.setGrabbed(true)|Сохранить флаг захвата мыши; для управления игрой используйте ui.capture.
+love|love.mouse.isGrabbed()|love.mouse.isGrabbed()|Прочитать флаг захвата.
+love_stub|love.mouse.setX(x)||Не реализовано; используйте setPosition.
+love_stub|love.mouse.setY(y)||Не реализовано; используйте setPosition.
+love_stub|love.mouse.setRelativeMode(enabled)||Относительный режим не реализован.
+love_stub|love.mouse.getRelativeMode()||Относительный режим не реализован; всегда false.
+love_stub|love.mouse.newCursor(...)||Возвращает только объект-заглушку.
+love_stub|love.mouse.getSystemCursor(name)||Возвращает только объект-заглушку.
+love_stub|love.mouse.setCursor(cursor?)||Пользовательские курсоры не реализованы.
+love_stub|love.mouse.getCursor()||Пользовательские курсоры не реализованы.
+love_stub|love.mouse.isCursorSupported()||Совместимый getter возвращает true, но пользовательские курсоры не реализованы.
+love|love.keyboard.isDown(key, ...)|love.keyboard.isDown("space")|Проверить, нажата ли одна из перечисленных клавиш.
+love|love.keyboard.isScancodeDown(scancode, ...)|love.keyboard.isScancodeDown("w")|Проверить клавишу по имени сканкода BP-LUA.
+love|love.keyboard.setKeyRepeat(enabled)|love.keyboard.setKeyRepeat(true)|Настроить повтор событий keypressed.
+love|love.keyboard.hasKeyRepeat()|love.keyboard.hasKeyRepeat()|Проверить состояние повтора клавиш.
+love|love.keyboard.setTextInput(enabled)|love.keyboard.setTextInput(true)|Включить получение текста.
+love|love.keyboard.hasTextInput()|love.keyboard.hasTextInput()|Проверить состояние текстового ввода.
+love|love.keyboard.getKeyFromScancode(scancode)|love.keyboard.getKeyFromScancode("w")|В BP-LUA возвращает переданное имя.
+love|love.keyboard.getScancodeFromKey(key)|love.keyboard.getScancodeFromKey("w")|В BP-LUA возвращает переданное имя.
+love|love.keyboard.isModifierActive(modifier)|love.keyboard.isModifierActive("capslock")|Проверить capslock, numlock или scrolllock.
+love|love.keyboard.hasScreenKeyboard()|love.keyboard.hasScreenKeyboard()|Экранная клавиатура не предусмотрена; false.
+love|love.timer.getTime()|love.timer.getTime()|Секунды с момента запуска таймера BP-LUA.
+love|love.timer.getDelta()|love.timer.getDelta()|Длительность последнего кадра в секундах.
+love|love.timer.getFPS()|love.timer.getFPS()|Текущая оценка кадров в секунду.
+love|love.timer.getAverageDelta()|love.timer.getAverageDelta()|Средняя длительность кадра по оценке FPS.
+love|love.timer.step()|love.timer.step()|Возвращает длительность кадра, не управляет игровым циклом.
+love_stub|love.timer.sleep(seconds)||Не останавливает игровой кадр; вызов-заглушка.
+love|love.window.getMode()|love.window.getMode()|Размер экрана и совместимая таблица параметров; не фактические режимы игры.
+love|love.window.getDimensions()|love.window.getDimensions()|Ширина и высота игрового экрана.
+love|love.window.hasFocus()|love.window.hasFocus()|Проверить фокус процесса игры.
+love|love.window.hasMouseFocus()|love.window.hasMouseFocus()|Проверить фокус процесса игры.
+love|love.window.toPixels(x, y?)|love.window.toPixels(x, y)|В BP-LUA возвращает координаты без масштабирования.
+love|love.window.fromPixels(x, y?)|love.window.fromPixels(x, y)|В BP-LUA возвращает координаты без масштабирования.
+love|love.window.getDPIScale()|love.window.getDPIScale()|Совместимый getter; возвращает 1.
+love|love.window.getPixelScale()|love.window.getPixelScale()|Совместимый getter; возвращает 1.
+love_stub|love.window.isVisible()||Совместимая заглушка, всегда true.
+love_stub|love.window.isOpen()||Совместимая заглушка, всегда true.
+love_stub|love.window.isMinimized()||Совместимая заглушка, всегда false.
+love_stub|love.window.isMaximized()||Совместимая заглушка, всегда false.
+love_stub|love.window.getFullscreen()||Совместимая заглушка, всегда false, не состояние игры.
+love_stub|love.window.getTitle()||Совместимая заглушка, возвращает Boiling Point.
+love_stub|love.window.setTitle(title)||Заголовок игрового окна не меняется.
+love_stub|love.window.setMode(width, height, flags?)||Режим игрового окна не меняется; false.
+love_stub|love.window.updateMode(width, height, flags?)||Режим игрового окна не меняется; false.
+love_stub|love.window.setFullscreen(fullscreen, fstype?)||Не меняет полноэкранный режим.
+love_stub|love.window.setIcon(imagedata)||Не меняет иконку игрового окна.
+love_stub|love.window.getVSync()||Совместимая заглушка, всегда 1, не измеряет режим игры.
+love_stub|love.window.setVSync(vsync)||Не управляет вертикальной синхронизацией.
+love_stub|love.window.requestAttention(continuous?)||Вызов-заглушка.
+love_stub|love.window.showMessageBox(...)||Не поддерживается; false.
+love_stub|love.window.close()||Не закрывает игру.
+love|love.system.getOS()|love.system.getOS()|Название платформы; Windows.
+love|love.system.getProcessorCount()|love.system.getProcessorCount()|Количество логических процессоров.
+love|love.system.getClipboardText()|love.system.getClipboardText()|Получить текст буфера обмена.
+love|love.system.setClipboardText(text)|love.system.setClipboardText(text)|Поместить текст в буфер обмена.
+love_stub|love.system.openURL(url)||Открытие ссылок из игры отключено; false.
+love_stub|love.system.getPowerInfo()||Возвращает unknown, реальный заряд не измеряется.
+love_stub|love.system.vibrate(seconds?)||Вибрация не реализована.
+love|love.filesystem.read(name, size?)|love.filesystem.read("settings.txt")|Прочитать файл; возвращает строку и размер или nil и ошибку.
+love|love.filesystem.write(name, data, size?)|love.filesystem.write("settings.txt", data)|Записать данные; относительный путь от bp-lua/save.
+love|love.filesystem.append(name, data, size?)|love.filesystem.append("log.txt", data)|Добавить данные к файлу.
+love|love.filesystem.getInfo(path, filtertype?)|love.filesystem.getInfo("settings.txt")|Получить тип, размер и время модификации; nil если не найдено.
+love|love.filesystem.exists(path)|love.filesystem.exists("settings.txt")|Проверить существование пути.
+love|love.filesystem.isFile(path)|love.filesystem.isFile("settings.txt")|Проверить, является ли путь файлом.
+love|love.filesystem.isDirectory(path)|love.filesystem.isDirectory("config")|Проверить, является ли путь каталогом.
+love|love.filesystem.getDirectoryItems(path)|love.filesystem.getDirectoryItems(".")|Список имён файлов и каталогов.
+love|love.filesystem.createDirectory(path)|love.filesystem.createDirectory("config")|Создать каталог; относительный путь от bp-lua/save.
+love|love.filesystem.remove(path)|love.filesystem.remove("settings.txt")|Удалить файл или пустой каталог из bp-lua/save.
+love|love.filesystem.load(name)|love.filesystem.load("script.lua")|Загрузить Lua-файл в функцию без исполнения.
+love|love.filesystem.lines(name)|love.filesystem.lines("data.txt")|Итератор строк файла.
+love|love.filesystem.getSource()|love.filesystem.getSource()|Корневой каталог BP-LUA.
+love|love.filesystem.getSourceBaseDirectory()|love.filesystem.getSourceBaseDirectory()|Корневой каталог BP-LUA.
+love|love.filesystem.getWorkingDirectory()|love.filesystem.getWorkingDirectory()|Корневой каталог BP-LUA, не произвольный рабочий каталог процесса.
+love|love.filesystem.getSaveDirectory()|love.filesystem.getSaveDirectory()|Каталог сохранений bp-lua/save.
+love|love.filesystem.getUserDirectory()|love.filesystem.getUserDirectory()|В BP-LUA возвращает каталог сохранений.
+love|love.filesystem.getAppdataDirectory()|love.filesystem.getAppdataDirectory()|В BP-LUA возвращает каталог сохранений.
+love|love.filesystem.getIdentity()|love.filesystem.getIdentity()|Фиксированная идентичность bp-lua.
+love|love.filesystem.getRealDirectory(name)|love.filesystem.getRealDirectory("settings.txt")|Определить базовый каталог поиска BP-LUA.
+love_stub|love.filesystem.setIdentity(name, appendToPath?)||Идентичность bp-lua не меняется.
+love_stub|love.filesystem.mount(archive, mountpoint, appendToPath?)||Монтирование архивов не поддерживается.
+love_stub|love.filesystem.unmount(archive)||Монтирование архивов не поддерживается.
+love_stub|love.filesystem.isFused()||В BP-LUA всегда false.
+love_stub|love.filesystem.setSymlinksEnabled(enabled)||Совместимый вызов-заглушка.
+love_stub|love.filesystem.areSymlinksEnabled()||Совместимый getter, всегда false.
+love|love.math.colorFromBytes(r, g, b, a?)|love.math.colorFromBytes(255, 255, 255, 255)|Преобразовать компоненты цвета 0–255 в 0–1.
+love|love.math.colorToBytes(r, g, b, a?)|love.math.colorToBytes(1, 1, 1, 1)|Преобразовать компоненты 0–1 в целые 0–255.
+love|love.math.gammaToLinear(r, g?, b?)|love.math.gammaToLinear(r, g, b)|Преобразовать гамма-компоненты в линейные.
+love|love.math.linearToGamma(r, g?, b?)|love.math.linearToGamma(r, g, b)|Преобразовать линейные компоненты в гамма-компоненты.
+love|love.math.random(a?, b?)|love.math.random(1, 10)|Обёртка math.random в BP-LUA.
+love|love.math.randomNormal(stddev?, mean?)|love.math.randomNormal(1, 0)|Случайное число с нормальным распределением.
+love|love.math.setRandomSeed(seed)|love.math.setRandomSeed(seed)|Задать начальное состояние math.random.
+love_stub|love.event.quit(...)||BP-LUA не завершает игру по этому вызову.
+love_stub|love.event.push(...)||Очередь событий LÖVE не реализована.
+love_stub|love.event.pump()||События обрабатывает игра.
+love_stub|love.event.clear()||Очередь событий LÖVE не реализована.
+love|ui.capture(enabledOrMouse?)|ui.capture(true)|Захватить ввод у игры; false — вернуть управление, "mouse" — только курсор.
+love|ui.captured()|ui.captured()|Проверить, захвачен ли ввод.
+love|ui.cursor(visible)|ui.cursor(true)|Установить видимость курсора.
+love|ui.screenshot(name)|ui.screenshot("screen.bmp")|Заказать BMP-снимок ближайшего кадра.
+lua_value|math|math|Стандартная библиотека Lua 5.4.
+lua_value|table|table|Стандартная библиотека Lua 5.4.
+lua_value|string|string|Стандартная библиотека Lua 5.4.
+lua_value|utf8|utf8|Стандартная библиотека Lua 5.4.
+lua_value|coroutine|coroutine|Стандартная библиотека Lua 5.4.
+lua_value|io|io|Стандартная библиотека Lua 5.4.
+lua_value|os|os|Стандартная библиотека Lua 5.4.
+lua_value|debug|debug|Стандартная библиотека Lua 5.4.
+lua_value|package|package|Стандартная библиотека Lua 5.4.
+love_value|love|love|Пространство имён BP-LUA.
+love_value|love.graphics|love.graphics|Пространство имён BP-LUA.
+love_value|love.image|love.image|Пространство имён BP-LUA.
+love_value|love.mouse|love.mouse|Пространство имён BP-LUA.
+love_value|love.keyboard|love.keyboard|Пространство имён BP-LUA.
+love_value|love.timer|love.timer|Пространство имён BP-LUA.
+love_value|love.window|love.window|Пространство имён BP-LUA.
+love_value|love.system|love.system|Пространство имён BP-LUA.
+love_value|love.filesystem|love.filesystem|Пространство имён BP-LUA.
+love_value|love.math|love.math|Пространство имён BP-LUA.
+love_value|love.event|love.event|Пространство имён BP-LUA.
+love_value|ui|ui|Пространство имён BP-LUA.
+lua_method|string:byte(i?, j?)|byte()|Коды байтов строки.
+lua_method|string:find(pattern, init?, plain?)|find(pattern)|Найти совпадение в строке.
+lua_method|string:format(...)|format(value)|Отформатировать строку; объект является шаблоном.
+lua_method|string:gmatch(pattern, init?)|gmatch(pattern)|Итератор по совпадениям.
+lua_method|string:gsub(pattern, repl, n?)|gsub(pattern, replacement)|Заменить совпадения.
+lua_method|string:len()|len()|Длина строки в байтах.
+lua_method|string:lower()|lower()|Нижний регистр.
+lua_method|string:match(pattern, init?)|match(pattern)|Получить совпадение Lua-шаблона.
+lua_method|string:pack(...)|pack(value)|Упаковать значения; строка является двоичным форматом.
+lua_method|string:packsize()|packsize()|Размер двоичного формата.
+lua_method|string:rep(n, sep?)|rep(3)|Повторить строку.
+lua_method|string:reverse()|reverse()|Развернуть байты строки.
+lua_method|string:sub(i, j?)|sub(1, 10)|Получить подстроку по байтовым индексам.
+lua_method|string:unpack(s, pos?)|unpack(data)|Распаковать данные; строка является двоичным форматом.
+lua_method|string:upper()|upper()|Верхний регистр.
+lua_method|file:read(...)|read("*a")|Прочитать из открытого файла.
+lua_method|file:write(...)|write(text)|Записать в открытый файл.
+lua_method|file:lines(...)|lines()|Итератор по строкам открытого файла.
+lua_method|file:flush()|flush()|Сбросить буфер записи.
+lua_method|file:seek(whence?, offset?)|seek("set", 0)|Переместиться к позиции и вернуть её.
+lua_method|file:close()|close()|Закрыть открытый файл.
+lua_method|file:setvbuf(mode, size?)|setvbuf("full", 4096)|Установить режим буферизации файла.
+love_method|Font:getWidth(text)|getWidth(text)|Ширина текста в пикселях при текущем шрифте.
+love_method|Font:getHeight()|getHeight()|Высота шрифта в пикселях.
+love_method|Font:getLineHeight()|getLineHeight()|Множитель высоты строки.
+love_method|Font:setLineHeight(height)|setLineHeight(1.2)|Задать множитель высоты строки.
+love_method|Font:getAscent()|getAscent()|Высота шрифта над базовой линией.
+love_method|Font:getDescent()|getDescent()|Высота шрифта ниже базовой линии.
+love_method|Font:getBaseline()|getBaseline()|Положение базовой линии.
+love_method|Font:getWrap(text, wraplimit)|getWrap(text, width)|Получить ширину и строки после переноса.
+love_method|Font:hasGlyphs(text)|hasGlyphs(text)|Проверить наличие глифов.
+love_method|Font:setFilter(min, mag?, anisotropy?)|setFilter("linear")|Установить фильтр атласа; в форке используется первый параметр.
+love_method|Font:getFilter()|getFilter()|Получить два одинаковых фильтра атласа.
+love_method|Font:getDPIScale()|getDPIScale()|Совместимое значение; возвращает 1.
+love_method|Font:type()|type()|Имя типа Font.
+love_method|Font:typeOf(name)|typeOf("Font")|Проверить тип объекта.
+love_method|Font:release()|release()|Освободить объект шрифта; больше не использовать его.
+love_method|Image:getWidth()|getWidth()|Ширина изображения.
+love_method|Image:getHeight()|getHeight()|Высота изображения.
+love_method|Image:getDimensions()|getDimensions()|Ширина и высота изображения.
+love_method|Image:getPixelWidth()|getPixelWidth()|Ширина изображения в пикселях.
+love_method|Image:getPixelHeight()|getPixelHeight()|Высота изображения в пикселях.
+love_method|Image:getPixelDimensions()|getPixelDimensions()|Ширина и высота в пикселях.
+love_method|Image:setFilter(min, mag?, anisotropy?)|setFilter("linear")|Установить фильтр; в форке используется первый параметр.
+love_method|Image:getFilter()|getFilter()|Получить фильтр изображения.
+love_method|Image:setWrap(horizontal, vertical?)|setWrap("repeat")|Задать повторение/ограничение текстуры; используется первый параметр.
+love_method|Image:getWrap()|getWrap()|Получить одинаковый режим повторения по обеим осям.
+love_method|Image:replacePixels(imagedata)|replacePixels(data)|Обновить пиксели из ImageData того же размера.
+love_method|Image:getDPIScale()|getDPIScale()|Совместимое значение; возвращает 1.
+love_method|Image:type()|type()|Имя типа Image.
+love_method|Image:typeOf(name)|typeOf("Image")|Проверить тип объекта.
+love_method|Image:release()|release()|Освободить Image; больше не использовать объект.
+love_method|Quad:getViewport()|getViewport()|Координаты и размеры выбранной области текстуры.
+love_method|Quad:setViewport(x, y, w, h, sw?, sh?)|setViewport(x, y, w, h)|Изменить область текстуры.
+love_method|Quad:getTextureDimensions()|getTextureDimensions()|Размер исходной текстуры.
+love_method|Quad:type()|type()|Имя типа Quad.
+love_method|Quad:typeOf(name)|typeOf("Quad")|Проверить тип объекта.
+love_method|ImageData:getWidth()|getWidth()|Ширина буфера пикселей.
+love_method|ImageData:getHeight()|getHeight()|Высота буфера пикселей.
+love_method|ImageData:getDimensions()|getDimensions()|Размер буфера пикселей.
+love_method|ImageData:getPixel(x, y)|getPixel(x, y)|Возвращает r, g, b, a в диапазоне 0–1.
+love_method|ImageData:setPixel(x, y, r, g, b, a?)|setPixel(x, y, 1, 1, 1, 1)|Записать цвет пикселя по координатам от нуля.
+love_method|ImageData:mapPixel(fn, x?, y?, w?, h?)|mapPixel(function(x, y, r, g, b, a) return r, g, b, a end)|Применить функцию к пикселям выбранной области.
+love_method|ImageData:paste(src, dx, dy, sx?, sy?, sw?, sh?)|paste(source, x, y)|Скопировать область другого ImageData.
+love_method|ImageData:encode(format?, filename?)|encode("png")|Закодировать в PNG/TGA; при имени файла также сохранить.
+love_method|ImageData:clone()|clone()|Создать независимую копию буфера пикселей.
+love_method|ImageData:type()|type()|Имя типа ImageData.
+love_method|ImageData:typeOf(name)|typeOf("ImageData")|Проверить тип объекта.
+love_method|ImageData:release()|release()|Освободить буфер пикселей; больше не использовать.
+love_stub|Font:setFallbacks(...)||В форке не реализовано, вызов-заглушка.
+love_stub|Image:setMipmapFilter(...)||В форке не реализовано, вызов-заглушка.

@@ -12,8 +12,18 @@ use std::{
     time::{Duration, Instant},
 };
 use windows::{
-    core::{IUnknown, Interface},
-    Win32::UI::Controls::RichEdit as re,
+    core::{IUnknown, Interface, PCWSTR},
+    Win32::{
+        Foundation::HWND as ComHwnd,
+        System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER},
+        UI::{
+            Controls::RichEdit as re,
+            Shell::{
+                FileOpenDialog, IFileOpenDialog, FOS_FORCEFILESYSTEM, FOS_PATHMUSTEXIST,
+                FOS_PICKFOLDERS, SIGDN_FILESYSPATH,
+            },
+        },
+    },
 };
 use windows_sys::Win32::{
     Foundation::*,
@@ -27,10 +37,7 @@ use windows_sys::Win32::{
         Controls::{Dialogs::*, *},
         HiDpi::*,
         Input::KeyboardAndMouse::*,
-        Shell::{
-            SHBrowseForFolderW, SHGetPathFromIDListW, BIF_NEWDIALOGSTYLE, BIF_RETURNONLYFSDIRS,
-            BROWSEINFOW,
-        },
+        Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass},
         WindowsAndMessaging::*,
     },
 };
@@ -67,6 +74,11 @@ const ID_BUILD: u16 = 108;
 const ID_RUN: u16 = 109;
 const ID_CLOSE: u16 = 110;
 const ID_API_LOAD: u16 = 111;
+const ID_PROJECT_OPEN: u16 = 112;
+const ID_PROJECT_NEW_FILE: u16 = 113;
+const ID_PROJECT_REFRESH: u16 = 114;
+const ID_PROJECT_SAVE: u16 = 115;
+const ID_PROJECT_CLOSE: u16 = 116;
 const ID_FILES: u16 = 201;
 const ID_TABS: u16 = 202;
 const ID_FILTER: u16 = 203;
@@ -145,6 +157,176 @@ unsafe fn select(h: HWND, start: i32, end: i32) {
         cpMax: end,
     };
     SendMessageW(h, re::EM_EXSETSEL, 0, &r as *const _ as isize);
+}
+// Use the editor's native undo stack and plain-text clipboard formats. A
+// popup never holds an APP borrow: EN_CHANGE must reach the parent normally.
+const EDIT_ACTIONS: [(u16, &str, u32); 7] = [
+    (1, "Отменить\tCtrl+Z", EM_UNDO),
+    (2, "Повторить\tCtrl+Y", re::EM_REDO),
+    (3, "Вырезать\tCtrl+X", WM_CUT),
+    (4, "Копировать\tCtrl+C", WM_COPY),
+    (5, "Вставить\tCtrl+V", re::EM_PASTESPECIAL),
+    (6, "Удалить\tDelete", WM_CLEAR),
+    (7, "Выделить всё\tCtrl+A", EM_SETSEL),
+];
+unsafe fn paste_format(h: HWND) -> Option<usize> {
+    // CF_UNICODETEXT first; CF_TEXT for legacy text-only clipboard owners.
+    [13usize, 1]
+        .into_iter()
+        .find(|f| SendMessageW(h, re::EM_CANPASTE, *f, 0) != 0)
+}
+unsafe fn edit_action(h: HWND, id: u16) {
+    let Some((_, _, msg)) = EDIT_ACTIONS.iter().find(|a| a.0 == id) else {
+        return;
+    };
+    APP.with(|a| {
+        if let Ok(mut a) = a.try_borrow_mut() {
+            if let Some(a) = a.as_mut() {
+                a.hide_completion();
+            }
+        }
+    });
+    match id {
+        5 => {
+            if let Some(fmt) = paste_format(h) {
+                SendMessageW(h, re::EM_PASTESPECIAL, fmt, 0);
+            }
+        }
+        7 => {
+            select(h, 0, -1);
+        }
+        _ => {
+            SendMessageW(h, *msg, 0, 0);
+        }
+    }
+}
+unsafe fn editor_menu(h: HWND, pt: POINT) {
+    APP.with(|a| {
+        if let Ok(mut a) = a.try_borrow_mut() {
+            if let Some(a) = a.as_mut() {
+                a.hide_completion();
+            }
+        }
+    });
+    let menu = CreatePopupMenu();
+    if menu.is_null() {
+        return;
+    }
+    let sel = selected(h);
+    let has_selection = sel.cpMin != sel.cpMax;
+    for &(id, label, _) in &EDIT_ACTIONS {
+        if id == 3 || id == 7 {
+            AppendMenuW(menu, MF_SEPARATOR, 0, null());
+        }
+        let enabled = match id {
+            1 => SendMessageW(h, EM_CANUNDO, 0, 0) != 0,
+            2 => SendMessageW(h, re::EM_CANREDO, 0, 0) != 0,
+            3 | 4 | 6 => has_selection,
+            5 => paste_format(h).is_some(),
+            7 => GetWindowTextLengthW(h) > 0,
+            _ => false,
+        };
+        AppendMenuW(
+            menu,
+            MF_STRING | if enabled { MF_ENABLED } else { MF_GRAYED },
+            id as usize,
+            wide(label).as_ptr(),
+        );
+    }
+    let cmd = TrackPopupMenu(
+        menu,
+        TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
+        pt.x,
+        pt.y,
+        0,
+        h,
+        null(),
+    );
+    DestroyMenu(menu);
+    if cmd != 0 {
+        edit_action(h, cmd as u16);
+    }
+    SetFocus(h);
+}
+unsafe fn point_from_lparam(l: LPARAM) -> POINT {
+    POINT {
+        x: l as i16 as i32,
+        y: (l >> 16) as i16 as i32,
+    }
+}
+unsafe extern "system" fn editor_subclass(
+    h: HWND,
+    msg: u32,
+    w: WPARAM,
+    l: LPARAM,
+    id: usize,
+    _: usize,
+) -> LRESULT {
+    match msg {
+        WM_RBUTTONDOWN => {
+            SetFocus(h);
+            let pt = point_from_lparam(l);
+            let pos = SendMessageW(h, EM_CHARFROMPOS, 0, &pt as *const _ as isize) as i32;
+            let sel = selected(h);
+            if pos >= 0 && (sel.cpMin == sel.cpMax || pos < sel.cpMin || pos >= sel.cpMax) {
+                select(h, pos, pos);
+            }
+            return 0;
+        }
+        WM_RBUTTONUP => {
+            let mut pt = point_from_lparam(l);
+            ClientToScreen(h, &mut pt);
+            editor_menu(h, pt);
+            return 0;
+        }
+        WM_CONTEXTMENU => {
+            let mut pt = point_from_lparam(l);
+            if pt.x == -1 && pt.y == -1 {
+                SendMessageW(
+                    h,
+                    EM_POSFROMCHAR,
+                    &mut pt as *mut _ as usize,
+                    selected(h).cpMin as isize,
+                );
+                ClientToScreen(h, &mut pt);
+            }
+            editor_menu(h, pt);
+            return 0;
+        }
+        WM_KEYDOWN => {
+            let key = w as u16;
+            let ctrl = GetKeyState(VK_CONTROL as i32) < 0;
+            let shift = GetKeyState(VK_SHIFT as i32) < 0;
+            if key == VK_APPS || (shift && key == VK_F10) {
+                SendMessageW(h, WM_CONTEXTMENU, h as usize, -1);
+                return 0;
+            }
+            if ctrl {
+                let cmd = match key {
+                    0x5a if shift => 2,
+                    0x5a => 1,
+                    0x59 => 2,
+                    0x58 => 3,
+                    0x43 => 4,
+                    0x56 => 5,
+                    0x41 => 7,
+                    _ => 0,
+                };
+                if cmd != 0 {
+                    edit_action(h, cmd);
+                    return 0;
+                }
+            }
+        }
+        // TranslateMessage queues these control characters even when our
+        // key handler has already applied the command.
+        WM_CHAR if matches!(w, 1 | 3 | 22 | 24 | 25 | 26) => return 0,
+        WM_NCDESTROY => {
+            RemoveWindowSubclass(h, Some(editor_subclass), id);
+        }
+        _ => {}
+    }
+    DefSubclassProc(h, msg, w, l)
 }
 unsafe fn font(name: &str, points: i32, dpi: i32, bold: bool) -> HFONT {
     CreateFontW(
@@ -267,25 +449,29 @@ unsafe fn file_dialog(
     Some(PathBuf::from(OsString::from_wide(&buf[..n])))
 }
 unsafe fn folder_dialog(hwnd: HWND, title: &str) -> Option<PathBuf> {
-    let mut name = [0u16; 260];
-    let title = wide(title);
-    let mut b: BROWSEINFOW = zeroed();
-    b.hwndOwner = hwnd;
-    b.pszDisplayName = name.as_mut_ptr();
-    b.lpszTitle = title.as_ptr();
-    b.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE;
-    let id = SHBrowseForFolderW(&b);
-    if id.is_null() {
-        return None;
+    let pick = || -> windows::core::Result<PathBuf> {
+        let dialog: IFileOpenDialog =
+            CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
+        dialog.SetOptions(
+            dialog.GetOptions()? | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST,
+        )?;
+        dialog.SetTitle(PCWSTR(wide(title).as_ptr()))?;
+        dialog.SetOkButtonLabel(PCWSTR(wide("Выбрать папку").as_ptr()))?;
+        dialog.Show(Some(ComHwnd(hwnd)))?;
+        let item = dialog.GetResult()?;
+        let name = item.GetDisplayName(SIGDN_FILESYSPATH)?;
+        let result = PathBuf::from(OsString::from_wide(name.as_wide()));
+        CoTaskMemFree(name.0.cast());
+        Ok(result)
+    };
+    match pick() {
+        Ok(p) => Some(p),
+        Err(e) if e.code().0 as u32 == 0x800704c7 => None,
+        Err(e) => {
+            alert(hwnd, &format!("Не удалось открыть выбор папки: {e}"));
+            None
+        }
     }
-    let mut out = [0u16; 260];
-    let ok = SHGetPathFromIDListW(id, out.as_mut_ptr());
-    CoTaskMemFree(id.cast());
-    if ok == 0 {
-        return None;
-    }
-    let n = out.iter().position(|&u| u == 0).unwrap_or(out.len());
-    Some(PathBuf::from(OsString::from_wide(&out[..n])))
 }
 fn atomic_save(path: &Path, content: &[u8]) -> std::io::Result<()> {
     let parent = path
@@ -473,6 +659,8 @@ struct App {
     explorer_title: HWND,
     files: HWND,
     project_label: HWND,
+    project_new_file: HWND,
+    project_refresh: HWND,
     tabs: HWND,
     gutter: HWND,
     api_title: HWND,
@@ -535,7 +723,7 @@ impl App {
             (ID_NEW, "+ Мод", 82),
             (ID_NEW_MP, "+ Ресурс MP", 113),
             (ID_OPEN, "Открыть файл", 112),
-            (ID_PROJECT, "Проект", 84),
+            (ID_PROJECT, "Проект ▾", 84),
             (ID_SAVE, "Сохранить", 95),
             (ID_CHECK, "Проверить F7", 117),
             (ID_COMPILE, "Байткод", 90),
@@ -559,6 +747,26 @@ impl App {
         }
         let explorer_title = make(hwnd, "STATIC", "ПРОЕКТ", 0, SS_LEFT, 0, ui_font);
         let project_label = make(hwnd, "STATIC", "Нет проекта", 0, SS_LEFT, 0, ui_font);
+        let project_new_file = make(
+            hwnd,
+            "BUTTON",
+            "+ Файл",
+            ID_PROJECT_NEW_FILE,
+            BS_OWNERDRAW as u32 | WS_TABSTOP,
+            0,
+            ui_font,
+        );
+        let project_refresh = make(
+            hwnd,
+            "BUTTON",
+            "Обновить",
+            ID_PROJECT_REFRESH,
+            BS_OWNERDRAW as u32 | WS_TABSTOP,
+            0,
+            ui_font,
+        );
+        EnableWindow(project_new_file, 0);
+        EnableWindow(project_refresh, 0);
         let files = make(
             hwnd,
             "LISTBOX",
@@ -714,6 +922,8 @@ impl App {
             explorer_title,
             files,
             project_label,
+            project_new_file,
+            project_refresh,
             tabs,
             gutter,
             api_title,
@@ -781,6 +991,7 @@ impl App {
             0,
             self.code_font,
         );
+        SetWindowSubclass(h, Some(editor_subclass), 1, 0);
         SendMessageW(h, re::EM_SETBKGNDCOLOR, 0, EDIT_BG as isize);
         SendMessageW(h, re::EM_EXLIMITTEXT, 0, 4 * 1024 * 1024);
         SendMessageW(
@@ -895,20 +1106,86 @@ impl App {
         self.refresh_project();
         self.open_file(&entry);
         self.update_status();
+        self.log(
+            format!(
+                "✓ Проект открыт: {}",
+                display(&self.project.as_ref().unwrap().root)
+            ),
+            None,
+        );
+    }
+    unsafe fn new_project_file(&mut self) {
+        let Some(root) = self.project.as_ref().map(|p| p.root.clone()) else {
+            return;
+        };
+        let default = display(&root.join("script.lua"));
+        let Some(path) = file_dialog(
+            self.hwnd,
+            true,
+            "Новый Lua-файл проекта",
+            &default,
+            "Lua (*.lua)\0*.lua",
+        ) else {
+            return;
+        };
+        let path = if path.extension().is_none() {
+            path.with_extension("lua")
+        } else {
+            path
+        };
+        match project::create_script(&root, &path) {
+            Ok(()) => {
+                self.refresh_project();
+                self.open_file(&path);
+            }
+            Err(e) => {
+                self.log(format!("Ошибка проекта: {e}"), None);
+                alert(self.hwnd, &e.to_string());
+            }
+        }
+    }
+    unsafe fn save_project_files(&mut self) -> bool {
+        let Some(root) = self.project.as_ref().map(|p| p.root.clone()) else {
+            return false;
+        };
+        for i in 0..self.docs.len() {
+            if self.docs[i].dirty
+                && self.docs[i]
+                    .path
+                    .as_ref()
+                    .is_some_and(|p| p.starts_with(&root))
+                && !self.save_doc(i)
+            {
+                return false;
+            }
+        }
+        true
     }
     unsafe fn refresh_project(&mut self) {
         list_reset(self.files);
         self.project_files.clear();
+        EnableWindow(self.project_new_file, self.project.is_some() as i32);
+        EnableWindow(self.project_refresh, self.project.is_some() as i32);
         if let Some(p) = &self.project {
             text(
                 self.project_label,
                 &p.root.file_name().unwrap_or_default().to_string_lossy(),
             );
-            if let Ok(files) = p.files() {
-                for f in files.into_iter().filter(|f| project::is_lua(f)) {
-                    let relative = f.strip_prefix(&p.root).unwrap_or(&f);
-                    list_add(self.files, &display(relative));
-                    self.project_files.push(f);
+            match p.files() {
+                Ok(files) => {
+                    for f in files {
+                        let relative = f.strip_prefix(&p.root).unwrap_or(&f);
+                        let label = if project::is_lua(&f) {
+                            display(relative)
+                        } else {
+                            format!("· {}", display(relative))
+                        };
+                        list_add(self.files, &label);
+                        self.project_files.push(f);
+                    }
+                }
+                Err(e) => {
+                    self.log(format!("Ошибка списка файлов: {e}"), None);
                 }
             }
         } else {
@@ -1189,9 +1466,6 @@ impl App {
         }
     }
     unsafe fn build_project(&mut self) {
-        if !self.check_current() {
-            return;
-        }
         if self.project.is_none() {
             alert(
                 self.hwnd,
@@ -1199,7 +1473,15 @@ impl App {
             );
             return;
         }
-        if !self.save_all() {
+        if !self.save_project_files() {
+            return;
+        }
+        if let Err(issues) = self.project.as_ref().unwrap().check() {
+            self.clear_log();
+            for issue in issues {
+                let location = (issue.path.clone(), issue.line.unwrap_or(1));
+                self.log(format!("✕ {issue}"), Some(location));
+            }
             return;
         }
         let Some(dest) = folder_dialog(
@@ -1275,7 +1557,10 @@ impl App {
                 if !confirm(self.hwnd,&format!("Перед запуском проверьте предупреждения. Возможно, Lua получит nil.\n\n{details}\n\nЗапустить несмотря на предупреждения?")){return;}
             }
         }
-        if !self.save_all() {
+        if project_active && !self.save_project_files() {
+            return;
+        }
+        if !project_active && !self.save_doc(self.active) {
             return;
         }
         let path = if project_active {
@@ -1518,7 +1803,12 @@ impl App {
             .and_then(|&id| self.catalog.entries.get(id))
         {
             text(self.detail, &item.details().replace('\n', "\r\n"));
-            EnableWindow(self.insert, (item.insertable()) as i32);
+            EnableWindow(
+                self.insert,
+                (item.insertable()
+                    && !matches!(item.entry.status.as_str(), "lua_method" | "bp_love_method"))
+                    as i32,
+            );
         }
     }
     unsafe fn load_catalog(&mut self) {
@@ -1550,7 +1840,14 @@ impl App {
     unsafe fn insert_api(&mut self) {
         let call = list_sel(self.api)
             .and_then(|i| self.api_results.get(i))
-            .and_then(|&id| self.catalog.entries[id].insertion());
+            .and_then(|&id| {
+                let item = &self.catalog.entries[id];
+                if matches!(item.entry.status.as_str(), "lua_method" | "bp_love_method") {
+                    None
+                } else {
+                    item.insertion()
+                }
+            });
         if let Some(call) = call {
             self.insert_string(&call, None);
         }
@@ -1574,13 +1871,33 @@ impl App {
         };
         let h = d.editor;
         let units = editor_units(h);
-        let caret = selected(h).cpMin.max(0) as usize;
+        let selection = selected(h);
+        let caret = selection.cpMin.max(0) as usize;
         let (start, prefix) = syntax::prefix_at(&units, caret);
-        if !manual && (prefix.is_empty() || (!prefix.contains('.') && prefix.len() < 3)) {
+        if selection.cpMin != selection.cpMax
+            || syntax::spans(&units).iter().any(|span| {
+                matches!(span.kind, syntax::Kind::String | syntax::Kind::Comment)
+                    && span.start < caret as i32
+                    && span.end >= caret as i32
+                    && (start as i32) >= span.start
+            })
+        {
             self.hide_completion();
             return;
         }
-        self.completion_results = self.catalog.completions(&prefix);
+        let method = start > 0
+            && units[start - 1] == b':' as u16
+            && (start == 1 || units[start - 2] != b':' as u16);
+        if !manual && !method && (prefix.is_empty() || (!prefix.contains('.') && prefix.len() < 2))
+        {
+            self.hide_completion();
+            return;
+        }
+        self.completion_results = if method {
+            self.catalog.method_completions(&prefix)
+        } else {
+            self.catalog.completions(&prefix)
+        };
         if self.completion_results.is_empty() {
             self.hide_completion();
             return;
@@ -1630,8 +1947,36 @@ impl App {
                 .get(self.active)
                 .is_some_and(|d| selected(d.editor).cpMin == b && selected(d.editor).cpMax == b)
         });
-        if let Some(v) = v.filter(|_| valid) {
+        if let Some(mut v) = v.filter(|_| valid) {
+            if let Some((start, _)) = range {
+                if let Some(doc) = self.docs.get(self.active) {
+                    let units = editor_units(doc.editor);
+                    let prefix = String::from_utf16_lossy(
+                        &units[..(start.max(0) as usize).min(units.len())],
+                    );
+                    if prefix.split_whitespace().last() == Some("function")
+                        && v.starts_with("function ")
+                    {
+                        v = v.trim_start_matches("function ").to_owned();
+                    }
+                }
+            }
             self.insert_string(&v, range);
+            // Put the caret on the body of inserted block snippets rather
+            // than after their closing end. The next keystroke replaces the comment.
+            if let Some((start, _)) = range {
+                if let Some(comment) = v.find("\n    --").map(|i| i + 5) {
+                    let end = v[comment..]
+                        .find('\n')
+                        .map(|i| comment + i)
+                        .unwrap_or(v.len());
+                    let from = start + v[..comment].encode_utf16().count() as i32;
+                    let to = start + v[..end].encode_utf16().count() as i32;
+                    if let Some(d) = self.docs.get(self.active) {
+                        select(d.editor, from, to);
+                    }
+                }
+            }
         } else if let Some(d) = self.docs.get(self.active) {
             SetFocus(d.editor);
         }
@@ -1758,9 +2103,9 @@ impl App {
             ID_NEW | ID_NEW_MP => {
                 if let Some(parent) = folder_dialog(
                     self.hwnd,
-                    "Папка для нового проекта (будет создана новая подпапка)",
+                    "Создайте или выберите пустую папку с названием проекта",
                 ) {
-                    match Project::create(
+                    match Project::create_in_empty(
                         &parent,
                         if id == ID_NEW {
                             Kind::Singleplayer
@@ -1769,7 +2114,10 @@ impl App {
                         },
                     ) {
                         Ok(p) => self.open_project(p),
-                        Err(e) => self.log(e.to_string(), None),
+                        Err(e) => {
+                            self.log(format!("Ошибка проекта: {e}"), None);
+                            alert(self.hwnd, &e.to_string());
+                        }
                     }
                 }
             }
@@ -1785,13 +2133,77 @@ impl App {
                 }
             }
             ID_PROJECT => {
-                if let Some(p) =
-                    folder_dialog(self.hwnd, "Открыть папку проекта main.lua / meta.lua")
+                let menu = CreatePopupMenu();
+                if menu.is_null() {
+                    return;
+                }
+                let active = self.project.is_some();
+                for (id, label, enabled) in [
+                    (ID_PROJECT_OPEN, "Открыть папку проекта…", true),
+                    (ID_NEW, "Создать мод…", true),
+                    (ID_NEW_MP, "Создать ресурс MP…", true),
+                    (ID_PROJECT_NEW_FILE, "Новый Lua-файл…", active),
+                    (ID_PROJECT_REFRESH, "Обновить список файлов", active),
+                    (ID_PROJECT_SAVE, "Сохранить файлы проекта", active),
+                    (ID_PROJECT_CLOSE, "Закрыть проект", active),
+                ] {
+                    if id == ID_PROJECT_NEW_FILE || id == ID_PROJECT_CLOSE {
+                        AppendMenuW(menu, MF_SEPARATOR, 0, null());
+                    }
+                    AppendMenuW(
+                        menu,
+                        MF_STRING | if enabled { MF_ENABLED } else { MF_GRAYED },
+                        id as usize,
+                        wide(label).as_ptr(),
+                    );
+                }
+                let mut pt = POINT { x: 0, y: 0 };
+                if !hwnd.is_null() {
+                    let mut r: RECT = zeroed();
+                    GetWindowRect(hwnd, &mut r);
+                    pt = POINT {
+                        x: r.left,
+                        y: r.bottom,
+                    };
+                } else {
+                    GetCursorPos(&mut pt);
+                }
+                let cmd = TrackPopupMenu(
+                    menu,
+                    TPM_RETURNCMD | TPM_NONOTIFY,
+                    pt.x,
+                    pt.y,
+                    0,
+                    self.hwnd,
+                    null(),
+                );
+                DestroyMenu(menu);
+                if cmd != 0 {
+                    self.command(cmd as u16, 0, null_mut());
+                }
+            }
+            ID_PROJECT_OPEN => {
+                if let Some(p) = folder_dialog(self.hwnd, "Откройте папку с main.lua или meta.lua")
                 {
                     match Project::open(&p) {
                         Ok(project) => self.open_project(project),
-                        Err(e) => self.log(e.to_string(), None),
+                        Err(e) => {
+                            self.log(format!("Ошибка проекта: {e}"), None);
+                            alert(self.hwnd, &e.to_string());
+                        }
                     }
+                }
+            }
+            ID_PROJECT_NEW_FILE => self.new_project_file(),
+            ID_PROJECT_REFRESH => self.refresh_project(),
+            ID_PROJECT_SAVE => {
+                self.save_project_files();
+            }
+            ID_PROJECT_CLOSE => {
+                if self.save_project_files() {
+                    self.project = None;
+                    self.refresh_project();
+                    self.log("Проект закрыт; вкладки сохранены".into(), None);
                 }
             }
             ID_SAVE => {
@@ -1810,7 +2222,14 @@ impl App {
                     .and_then(|i| self.project_files.get(i))
                     .cloned()
                 {
-                    self.open_file(&p);
+                    if project::is_lua(&p) {
+                        self.open_file(&p);
+                    } else {
+                        self.log(
+                            format!("Ресурс проекта: {} (включается в сборку)", display(&p)),
+                            None,
+                        );
+                    }
                 }
             }
             ID_FILTER if code == CBN_SELCHANGE as u16 => {
@@ -1947,6 +2366,10 @@ impl App {
             self.insert_string(&format!("\r\n{indent}"), None);
             return true;
         }
+        if vk == VK_RETURN && GetFocus() == self.files {
+            self.command(ID_FILES, LBN_DBLCLK as u16, self.files);
+            return true;
+        }
         if ctrl && vk == VK_SPACE {
             self.completion(true);
             return true;
@@ -2001,7 +2424,16 @@ impl App {
         }
         move_to(self.explorer_title, m, top, left, s(22));
         move_to(self.project_label, m, top + s(23), left, s(23));
-        move_to(self.files, m, top + s(48), left, body_h - s(48));
+        let file_button = (left - s(4)) / 2;
+        move_to(self.project_new_file, m, top + s(47), file_button, s(26));
+        move_to(
+            self.project_refresh,
+            m + file_button + s(4),
+            top + s(47),
+            left - file_button - s(4),
+            s(26),
+        );
+        move_to(self.files, m, top + s(77), left, body_h - s(77));
         move_to(self.tabs, cx, top, center, s(28));
         move_to(self.gutter, cx, top + s(31), s(41), body_h - s(32));
         for doc in &self.docs {
@@ -2103,7 +2535,16 @@ unsafe fn draw_button(dis: &DRAWITEMSTRUCT) {
     FrameRect(dis.hDC, &r, edge);
     DeleteObject(edge as _);
     SetBkMode(dis.hDC, TRANSPARENT as i32);
-    SetTextColor(dis.hDC, if important { rgb(12, 31, 34) } else { TEXT });
+    SetTextColor(
+        dis.hDC,
+        if dis.itemState & ODS_DISABLED != 0 {
+            MUTED
+        } else if important {
+            rgb(12, 31, 34)
+        } else {
+            TEXT
+        },
+    );
     let mut t = wide(&get_text(dis.hwndItem));
     let mut rc = r;
     DrawTextW(
@@ -2511,7 +2952,7 @@ unsafe fn run() -> Result<(), String> {
     let hwnd = CreateWindowExW(
         0,
         name.as_ptr(),
-        wide("BP-LUA Compiler 0.1.2").as_ptr(),
+        wide(concat!("BP-LUA Compiler ", env!("CARGO_PKG_VERSION"))).as_ptr(),
         WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
         CW_USEDEFAULT,
         CW_USEDEFAULT,

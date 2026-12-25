@@ -77,14 +77,34 @@ impl Project {
                 "xenus-resource"
             },
         )?;
+        Self::initialize(root, kind)
+    }
+    /// Create a project in the exact folder selected by the user, without
+    /// overwriting anything already there.
+    pub fn create_in_empty(root: &Path, kind: Kind) -> io::Result<Self> {
+        let root = root.canonicalize()?;
+        if !root.is_dir() || fs::read_dir(&root)?.next().is_some() {
+            return Err(io::Error::other("Выберите пустую папку (создайте её в окне выбора). Существующие файлы не изменены."));
+        }
+        Self::initialize(root, kind)
+    }
+    fn initialize(root: PathBuf, kind: Kind) -> io::Result<Self> {
+        let write = |name: &str, content: &str| -> io::Result<()> {
+            use std::io::Write;
+            fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(root.join(name))?
+                .write_all(content.as_bytes())
+        };
         if kind == Kind::Singleplayer {
-            fs::write(root.join("main.lua"), SINGLE)?;
+            write("main.lua", SINGLE)?;
         } else {
             let name = root.file_name().unwrap().to_string_lossy();
-            fs::write(root.join("meta.lua"),format!("return {{\n    name = \"{name}\",\n    version = \"1.0.0\",\n    author = \"\",\n    description = \"Ресурс Xenus\",\n    shared = {{ \"config.lua\" }},\n    server = {{ \"server.lua\" }},\n    client = {{ \"client.lua\" }},\n    files = {{}},\n}}\n"))?;
-            fs::write(root.join("server.lua"), SERVER)?;
-            fs::write(root.join("client.lua"), CLIENT)?;
-            fs::write(root.join("config.lua"), SHARED)?;
+            write("meta.lua",&format!("return {{\n    name = \"{name}\",\n    version = \"1.0.0\",\n    author = \"\",\n    description = \"Ресурс Xenus\",\n    shared = {{ \"config.lua\" }},\n    server = {{ \"server.lua\" }},\n    client = {{ \"client.lua\" }},\n    files = {{}},\n}}\n"))?;
+            write("server.lua", SERVER)?;
+            write("client.lua", CLIENT)?;
+            write("config.lua", SHARED)?;
         }
         Ok(Self { root, kind })
     }
@@ -255,6 +275,27 @@ impl Project {
         })
     }
 }
+pub fn create_script(root: &Path, path: &Path) -> io::Result<()> {
+    use std::io::Write;
+    let root = root.canonicalize()?;
+    let parent = path
+        .parent()
+        .ok_or_else(|| io::Error::other("Нет папки файла"))?
+        .canonicalize()?;
+    if !parent.starts_with(&root) || !is_lua(path) {
+        return Err(io::Error::other(
+            "Новый файл должен иметь расширение .lua и находиться внутри проекта.",
+        ));
+    }
+    let name = path
+        .file_name()
+        .ok_or_else(|| io::Error::other("Нет имени файла"))?;
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(parent.join(name))?
+        .write_all(b"-- Lua script\n")
+}
 pub fn is_lua(path: &Path) -> bool {
     path.extension()
         .and_then(|x| x.to_str())
@@ -275,6 +316,24 @@ mod tests {
         let p = std::env::temp_dir().join(name);
         fs::create_dir(&p).unwrap();
         p
+    }
+    #[test]
+    fn named_project_and_new_script() {
+        let d = test_dir();
+        let root = d.join("Мой мод");
+        fs::create_dir(&root).unwrap();
+        let p = Project::create_in_empty(&root, Kind::Singleplayer).unwrap();
+        let src = fs::read(p.entry()).unwrap();
+        assert!(Project::create_in_empty(&root, Kind::Singleplayer).is_err());
+        assert_eq!(fs::read(p.entry()).unwrap(), src);
+        assert!(create_script(&p.root, &p.root.join("utils.lua")).is_ok());
+        assert!(create_script(&p.root, &p.root.join("utils.lua")).is_err());
+        assert!(create_script(&p.root, &d.join("outside.lua")).is_err());
+        assert_eq!(p.check().unwrap(), 2);
+        let b = p.build(&d, false).unwrap();
+        assert!(b.directory.join("utils.lua").is_file());
+        assert_eq!(Project::open(&root).unwrap().root, p.root);
+        fs::remove_dir_all(d).unwrap();
     }
     #[test]
     fn single_build_preserves_source_and_fresh_output() {

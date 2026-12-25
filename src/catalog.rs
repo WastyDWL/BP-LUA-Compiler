@@ -33,6 +33,7 @@ pub struct Entry {
     pub example: String,
     pub export: String,
     pub callable: Option<bool>,
+    pub completion_text: String,
     pub display_name: String,
     pub cpp_signature: Option<String>,
     #[serde(default, deserialize_with = "null_string")]
@@ -116,6 +117,9 @@ impl Item {
         if !self.insertable() {
             return None;
         }
+        if !self.entry.completion_text.is_empty() {
+            return Some(self.entry.completion_text.clone());
+        }
         let args = if !self.entry.parameters.is_empty() {
             self.entry
                 .parameters
@@ -164,6 +168,9 @@ impl Item {
         }
     }
     pub fn label(&self) -> String {
+        if let Some((short, _)) = builtin_kind(&self.entry.status) {
+            return format!("{short}  {}", self.name());
+        }
         if self.scope("actual_game") {
             return format!("✓ ИГРА  {}", self.name());
         }
@@ -181,13 +188,15 @@ impl Item {
     }
     pub fn details(&self) -> String {
         let e = &self.entry;
-        let status = match self.level {
-            Level::Public => "Публичный помощник BP-Lua",
-            Level::Advanced => "Низкоуровневая функция BP-Lua",
-            Level::Discovered => {
-                "Обнаружено в исследовании. Не доступно для автоматического вызова."
-            }
-        };
+        let status = builtin_kind(&e.status)
+            .map(|(_, long)| long)
+            .unwrap_or(match self.level {
+                Level::Public => "Публичный помощник BP-Lua",
+                Level::Advanced => "Низкоуровневая функция BP-Lua",
+                Level::Discovered => {
+                    "Обнаружено в исследовании. Не доступно для автоматического вызова."
+                }
+            });
         let mut s = format!(
             "{}\n{}\n\n{}\n\n{}",
             self.signature(),
@@ -276,6 +285,90 @@ impl Item {
         s
     }
 }
+// These entries extend both the embedded and imported BP-Lua catalogs.
+// Lua 5.4.7: vendor/lua/*lib.c; BP-Lua: core/game/gfx_love.cpp,
+// gfx_render.cpp, gfx_input.cpp; lua/bp/love.lua and sandbox callback dispatch.
+// Compatibility stubs stay searchable but are not completion candidates.
+fn builtin_kind(status: &str) -> Option<(&'static str, &'static str)> {
+    Some(match status {
+        "lua_stdlib" => ("LUA", "Стандартный Lua 5.4"),
+        "lua_value" => ("LUA", "Значение / таблица Lua 5.4"),
+        "lua_keyword" => ("LUA", "Ключевое слово Lua"),
+        "lua_method" => ("LUA", "Метод объекта Lua; требуется совместимый получатель"),
+        "lua_stub" => ("ОГРАН.", "Ограничено в BP-LUA или устарело"),
+        "bp_love" => ("LÖVE", "LÖVE-форк BP-LUA; зарегистрировано в исходниках"),
+        "bp_love_value" => ("LÖVE", "Значение / таблица LÖVE-форка BP-LUA"),
+        "bp_love_method" => (
+            "LÖVE",
+            "Метод объекта LÖVE-форка BP-LUA; требуется указанный тип",
+        ),
+        "bp_love_callback" => ("CALLBACK", "Обработчик события LÖVE-форка BP-LUA"),
+        "bp_love_stub" => (
+            "ЗАГЛУШКА",
+            "Не реализовано или заглушка совместимости BP-LUA",
+        ),
+        _ => return None,
+    })
+}
+
+fn builtin_entries() -> impl Iterator<Item = Item> {
+    include_str!("completion_catalog.tsv")
+        .lines()
+        .filter_map(|line| {
+            if line.is_empty() || line.starts_with('#') {
+                return None;
+            }
+            let mut fields = line.splitn(4, '|');
+            let kind = fields.next()?;
+            let signature = fields.next()?;
+            let snippet = fields.next()?;
+            let description = fields.next()?;
+            let name = signature.split('(').next()?;
+            let (status, family) = match kind {
+                "lua" => ("lua_stdlib", "Lua 5.4"),
+                "lua_value" => ("lua_value", "Lua 5.4"),
+                "keyword" => ("lua_keyword", "Lua 5.4: синтаксис"),
+                "lua_method" => ("lua_method", "Lua 5.4: методы"),
+                "lua_stub" => ("lua_stub", "Lua 5.4: ограничения"),
+                "love" => ("bp_love", "LÖVE BP-LUA"),
+                "love_value" => ("bp_love_value", "LÖVE BP-LUA"),
+                "callback" => ("bp_love_callback", "LÖVE BP-LUA: события"),
+                "love_method" => ("bp_love_method", "LÖVE BP-LUA: методы"),
+                "love_stub" => ("bp_love_stub", "LÖVE BP-LUA: ограничения"),
+                _ => return None,
+            };
+            let category = if matches!(kind, "lua" | "lua_value" | "love" | "love_value") {
+                let group = name
+                    .rsplit_once('.')
+                    .map(|(module, _)| module)
+                    .unwrap_or("");
+                if group.is_empty() {
+                    family.to_owned()
+                } else {
+                    format!("{family}: {group}")
+                }
+            } else {
+                family.to_owned()
+            };
+            let callable = !snippet.is_empty();
+            let entry = Entry {
+                name: name.into(),
+                signature: signature.into(),
+                category: category.clone(),
+                description: description.into(),
+                status: status.into(),
+                callable: Some(callable),
+                completion_text: snippet.replace("\\n", "\n"),
+                ..Entry::default()
+            };
+            Some(Item {
+                search: format!("{name} {signature} {category} {description}").to_lowercase(),
+                entry,
+                level: Level::Public,
+            })
+        })
+}
+
 fn valid_arg(value: &str, i: usize) -> String {
     let name = value
         .trim()
@@ -352,6 +445,9 @@ impl Catalog {
                 });
             }
         }
+        let existing: std::collections::HashSet<String> =
+            entries.iter().map(|item| item.name().to_owned()).collect();
+        entries.extend(builtin_entries().filter(|item| !existing.contains(item.name())));
         Ok(Self {
             entries,
             source,
@@ -422,15 +518,56 @@ impl Catalog {
         keys.dedup();
         keys
     }
-    pub fn completions(&self, prefix: &str) -> Vec<usize> {
+    /// Object method candidates: no speculative receiver inference; signatures name the required type.
+    /// The caller preserves the expression before the colon when inserting a completion.
+    pub fn method_completions(&self, prefix: &str) -> Vec<usize> {
         let p = prefix.to_lowercase();
-        self.entries
+        let mut result = self
+            .entries
             .iter()
             .enumerate()
-            .filter(|(_, e)| e.insertable() && e.name().to_lowercase().starts_with(&p))
+            .filter(|(_, item)| {
+                item.insertable()
+                    && matches!(item.entry.status.as_str(), "lua_method" | "bp_love_method")
+                    && item
+                        .name()
+                        .split_once(':')
+                        .is_some_and(|(_, method)| method.to_lowercase().starts_with(&p))
+            })
             .map(|(i, _)| i)
-            .take(100)
-            .collect()
+            .collect::<Vec<_>>();
+        result.sort_by_key(|&i| {
+            let item = &self.entries[i];
+            let method = item.name().split_once(':').map(|(_, m)| m).unwrap_or("");
+            (method.to_lowercase() != p, method.to_lowercase(), i)
+        });
+        result.truncate(100);
+        result
+    }
+    pub fn completions(&self, prefix: &str) -> Vec<usize> {
+        let p = prefix.to_lowercase();
+        let mut result = self
+            .entries
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| {
+                e.insertable() && !e.name().contains(':') && e.name().to_lowercase().starts_with(&p)
+            })
+            .map(|(i, _)| i)
+            .collect::<Vec<_>>();
+        result.sort_by_key(|&i| {
+            let item = &self.entries[i];
+            let name = item.name().to_lowercase();
+            // The namespace or exact name wins; prefer public/standard APIs over raw DLL bindings.
+            (
+                name != p,
+                name.matches('.').count(),
+                item.level != Level::Public,
+                i,
+            )
+        });
+        result.truncate(100);
+        result
     }
 }
 #[cfg(test)]
@@ -466,6 +603,117 @@ mod tests {
             .lookup("bp.vital.clGetEntityAnimParams")
             .unwrap()
             .scope("actual_game"));
+    }
+    #[test]
+    fn builtin_lua_and_love_completion_works_even_with_external_catalog() {
+        let c = Catalog::parse(
+            r#"{"public":[{"name":"bp.player.test","signature":"bp.player.test()"}]}"#,
+            "test".into(),
+        )
+        .unwrap();
+        for (prefix, name) in [
+            ("pri", "print"),
+            ("str", "string"),
+            ("string.fo", "string.format"),
+            ("math.pi", "math.pi"),
+            ("tab", "table"),
+            ("local", "local"),
+            ("love.gr", "love.graphics"),
+            ("love.graphics.setC", "love.graphics.setColor"),
+            ("love.graphics.pr", "love.graphics.print"),
+            ("love.upd", "love.update"),
+            ("love.mouse.is", "love.mouse.isDown"),
+            ("love.filesystem.w", "love.filesystem.write"),
+            ("love.math.randomN", "love.math.randomNormal"),
+            ("bp.player.t", "bp.player.test"),
+        ] {
+            let matches = c.completions(prefix);
+            assert!(
+                matches.iter().any(|&i| c.entries[i].name() == name),
+                "missing {name} for {prefix}"
+            );
+        }
+        assert_eq!(
+            c.lookup("math.pi").unwrap().insertion().as_deref(),
+            Some("math.pi")
+        );
+        assert_eq!(
+            c.lookup("local").unwrap().insertion().as_deref(),
+            Some("local ")
+        );
+        assert_eq!(
+            c.lookup("love.graphics.print")
+                .unwrap()
+                .insertion()
+                .as_deref(),
+            Some(r#"love.graphics.print("Текст", 20, 20)"#)
+        );
+        assert_eq!(
+            c.lookup("love.update").unwrap().entry.status,
+            "bp_love_callback"
+        );
+        assert!(c
+            .lookup("love.update")
+            .unwrap()
+            .insertion()
+            .unwrap()
+            .starts_with("function love.update(dt)\n"));
+        assert!(c.lookup("love.graphics.newShader").is_some());
+        assert!(!c.lookup("love.graphics.newShader").unwrap().insertable());
+        assert!(c.completions("love.graphics.newShader").is_empty());
+        assert!(c.completions("love.audio").is_empty());
+        assert!(c.completions("os.execute").is_empty());
+        assert!(c
+            .search("love.graphics", Mode::Public)
+            .iter()
+            .any(|&i| c.entries[i].name() == "love.graphics.rectangle"));
+        for (prefix, name, snippet) in [
+            ("for", "string:format", "format(value)"),
+            ("getW", "Font:getWidth", "getWidth(text)"),
+            ("getP", "ImageData:getPixel", "getPixel(x, y)"),
+            ("rea", "file:read", r#"read("*a")"#),
+        ] {
+            let found = c.method_completions(prefix);
+            let item = &c.entries[*found
+                .iter()
+                .find(|&&i| c.entries[i].name() == name)
+                .expect(name)];
+            assert_eq!(item.insertion().as_deref(), Some(snippet));
+        }
+        assert!(c.completions("Font:get").is_empty());
+    }
+    #[test]
+    fn all_function_templates_and_values_parse_as_lua() {
+        let entries = builtin_entries().collect::<Vec<_>>();
+        let names = entries
+            .iter()
+            .map(|e| e.name())
+            .collect::<std::collections::HashSet<_>>();
+        assert_eq!(entries.len(), names.len());
+        let rows = include_str!("completion_catalog.tsv")
+            .lines()
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            .count();
+        assert_eq!(entries.len(), rows);
+        for item in entries.iter().filter(|e| e.insertable()) {
+            let code = item.insertion().unwrap();
+            let code = match item.entry.status.as_str() {
+                "lua_stdlib" | "bp_love" | "bp_love_callback" => code,
+                "lua_value" | "bp_love_value" => format!("return {code}"),
+                "lua_method" | "bp_love_method" => format!("receiver:{code}"),
+                "lua_keyword"
+                    if matches!(item.name(), "do" | "for" | "if" | "repeat" | "while") =>
+                {
+                    code
+                }
+                _ => continue,
+            };
+            assert!(
+                crate::compiler::check(&code, "completion.lua").is_ok(),
+                "invalid completion {}: {code}",
+                item.name()
+            );
+        }
     }
     #[test]
     fn discovered_not_inserted() {
